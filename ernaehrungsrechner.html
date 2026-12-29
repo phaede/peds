@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ernährungs-Rechner Neugeborene</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,'Segoe UI',Roboto,Arial,sans-serif;margin:0;background:#eef2f5;color:#212f3d}
+header{background:#1a5276;color:#fff;padding:14px 16px}header h1{margin:0;font-size:1.2rem}header p{margin:4px 0 0;font-size:.78rem;opacity:.85}
+main{max-width:1000px;margin:0 auto;padding:12px}
+section{background:#fff;border-radius:10px;padding:14px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+h2{font-size:1rem;margin:0 0 10px;color:#1a5276;border-bottom:2px solid #d6eaf8;padding-bottom:6px}
+h3{font-size:.9rem;margin:14px 0 6px;color:#1a5276}
+table{border-collapse:collapse;width:100%;font-size:.8rem}
+th,td{border:1px solid #d5dbdb;padding:4px 6px}
+th{background:#eaf2f8;text-align:center;font-weight:600}
+td:first-child{text-align:left}
+th:not(:first-child),td:not(:first-child){text-align:right}
+input[type=number]{width:76px;padding:4px;border:1px solid #aab7b8;border-radius:5px;font-size:.9rem;text-align:right}
+label{display:inline-flex;align-items:center;gap:6px;margin:6px 14px 6px 0;font-size:.9rem}
+button{background:#1a5276;color:#fff;border:0;border-radius:6px;padding:7px 12px;font-size:.83rem;cursor:pointer}
+button:hover{background:#2874a6}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.card{border-radius:10px;padding:10px 12px;color:#fff;font-size:.84rem}
+.card b{font-size:1.05rem}.card .row{display:flex;justify-content:space-between;margin-top:4px}
+.badge{display:inline-block;border-radius:12px;padding:2px 10px;margin-top:7px;font-weight:700;font-size:.78rem;background:rgba(255,255,255,.28)}
+pre{background:#f4f6f7;border:1px solid #d5dbdb;border-radius:8px;padding:10px;font-size:.8rem;white-space:pre-wrap}
+small{color:#616a6b}
+.note{background:#fef9e7;border-left:4px solid #f1c40f;padding:8px 10px;font-size:.8rem;border-radius:0 6px 6px 0;margin-top:10px}
+footer{max-width:1000px;margin:0 auto;padding:6px 14px 24px;font-size:.72rem;color:#616a6b}
+.sug{color:#1a5276}
+.hideNut .nut{display:none}
+.hideSugg .sugg{display:none}
+.tgl{float:right;font-size:.7rem;padding:4px 8px;background:#85929e;margin-left:8px}
+</style></head><body>
+<header><h1>Ernährungs-Rechner Neugeborene &amp; Frühgeborene</h1><p>Soll / Ist / Differenz · Berechnungsgrundlage: Excel „Makronährstoffe berechnen“ v. 02.07.25</p></header>
+<main>
+<section><h2>1 · Patient &amp; Zielwerte</h2>
+<label>Körpergewicht (kg) <input id="kg" type="number" min="0.1" step="0.1" value="3.0"></label>
+<label>Enterale Medikamente (ml/d) <input id="med" type="number" min="0" step="1" value="0"></label>
+<h3>Zielwerte (Soll) – KH / AS / Fett: g·kg⁻¹·d⁻¹ · Energie: kcal·kg⁻¹·d⁻¹</h3>
+<div>
+<label>KH <input id="t_kh" type="number" step="0.1" value="12"></label>
+<label>AS <input id="t_as" type="number" step="0.1" value="3"></label>
+<label>Fett <input id="t_fat" type="number" step="0.1" value="3"></label>
+<label>Energie <input id="t_e" type="number" step="1" value="110"></label>
+<button id="auto" title="füllt die Zielwerte automatisch nach Körpergewicht">⚙ Standardwerte übernehmen</button>
+</div>
+<p class="note">Standardwerte nach Körpergewicht (übliche neonatologische Empfehlungen) – bitte an die hausinterne Richtlinie anpassen:
+&lt;1000 g → 10 / 3.5 / 4.5 / 130 · 1000–1499 g → 10 / 4 / 4 / 125 · 1500–2499 g → 12 / 3.5 / 3.5 / 120 · ≥2500 g → 12 / 3 / 3 / 110 (KH / AS / Fett / Energie).
+Gefarbig: <b style="color:#1e8449">grün</b> = im Zielbereich (≥90 % und ≤115 % des Solls), <b style="color:#c0392b">rot</b> = zu niedrig, <b style="color:#d68910">orange</b> = überzogen.</p>
+</section>
+<section><h2>2 · Enterale Nahrung <button class="tgl" data-t="ft">Nährstoffwerte ausblenden</button></h2><table id="ft"></table></section>
+<section><h2>3 · Anreicherung (immer auf die gesamte Nahrung gerechnet) <button class="tgl" data-t="et">Nährstoffwerte ausblenden</button></h2><table id="et"></table></section>
+<section><h2>4 · Intravenöse Ernährung <button class="tgl" data-t="it" data-c="hideSugg">Sollwerte um Zielwert zu erreichen ausblenden</button><button class="tgl" data-t="it">Nährstoffwerte ausblenden</button></h2>
+<table id="it"></table>
+<label style="display:block;margin-top:8px">SMOF Lipid ohne Vitamine (ml/d) <input id="smofnv" type="number" min="0" step="1" value="0"></label>
+<label>Aqua / NaCl / Stero für GFM (ml/kgKG/d) <input id="aqua" type="number" min="0" step="1" value="0"></label>
+<div id="vitnote"></div></section>
+<section><h2>Ergebnis – Soll / Ist / Differenz</h2>
+<div class="cards" id="cards"></div>
+<h3>Finale Zusammensetzung</h3><table id="ct"></table>
+<h3>Elektrolyte (in i.v. Nahrung)</h3><table id="lyt"></table>
+<h3>Copy &amp; Paste</h3>
+<div style="margin-bottom:6px"><button data-cp="0">Nur enteral</button> <button data-cp="1">Enteral + i.v.</button> <button data-cp="2">Enteral + i.v. mit Elektrolyten</button> (klick = kopieren)</div>
+<pre id="cp"></pre></section>
+</main>
+<footer>⚠️ Dieses Tool dient der Berechnungshilfe und ersetzt keine ärztliche Beurteilung. Nährstoffwerte und Formeln: Excel-Vorlage „Makronährstoffe berechnen“ v. 02.07.25. Keine Gewähr.</footer>
+<script>
+const FOODS=[["Muttermilch < 28. SSW",7.3,1.6,3.5,68],["Muttermilch > 28. SSW",7.3,1,3.5,68],["Beba FG1",8.1,2.9,4,80],["Beba HA Prestart",7.8,1.3,3.4,67],["Humana HA Pre",7.2,1.6,3.2,65],["Humana HA1",6.9,1.6,3.2,64],["Aptamil HA Pre",7.2,1.5,3.4,66],["Neocate infant 13,5%",7.1,1.8,3.5,67],["Neocate infant 15%",7.9,2,3.9,74],["Infantrini",10.2,2.6,5.3,100],["UCD 1 Infant",8.5,1.1,4,74],["Energivit",10,0,3.8,74],["Basic F",11.6,2,.09,55],["Nephea infant",8,.9,4,76],["PKU Infant",7.5,2,3.5,70]];
+const ENR=[["Beba FM 85",.324,.355,.181,4.35],["Aptamil FMS",.371,.325,.171,4.31],["Aptamil Eiweiß",.02,.8,.001,3.38],["MCT Öl",0,0,.95,8.55],["Duocal",.727,0,.223,4.92]];
+const IVS=[["Standardlösung 1.Tag",8,3.5,0],["Basislösung peripher",7.5,2.5,0],["Basislösung zentral (Apotheke)",0,7.6,0],["G40%",40,0,0],["Basislösung zentral + G40% (Vorrat)",12.9,5.2,0],["Aminopäd 10%",0,10,0],["SMOF Lipid + Soluvit:Vitalipid (1:2)",0,0,20]];
+const ELY=[["Natrium",2,2.25,6.1,0,4.2,0,0],["Kalium",0,1.5,5.1,0,3.5,0,0],["Calcium",1,1.6,3,0,2.1,0,0],["Phosphat",1,.75,3,0,2.1,0,0],["Magnesium",0,.1,.5,0,.35,0,0],["Chlorid",0,2.25,5.1,0,3.5,0,0]];
+const $=id=>document.getElementById(id);
+const N=id=>{const v=parseFloat($(id).value);return isNaN(v)?0:v;};
+const f2=(x,d=1)=>x.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+function stdTgts(kg){return kg<1?{kh:10,as:3.5,fat:4.5,e:130}:kg<1.5?{kh:10,as:4,fat:4,e:125}:kg<2.5?{kh:12,as:3.5,fat:3.5,e:120}:{kh:12,as:3,fat:3,e:110};}
+function buildTables(){
+ let h='<tr><th>Nahrung</th><th class="nut">KH<br>g/100ml</th><th class="nut">AS<br>g/100ml</th><th class="nut">Fett<br>g/100ml</th><th class="nut">kcal/100ml</th><th>Menge<br>ml/d</th></tr>';
+ FOODS.forEach((f,i)=>h+='<tr><td>'+f[0]+'</td><td class="nut">'+f[1]+'</td><td class="nut">'+f[2]+'</td><td class="nut">'+f[3]+'</td><td class="nut">'+f[4]+'</td><td><input type="number" min="0" step="5" value="0" id="f'+i+'"></td></tr>');
+ $('ft').innerHTML=h;
+ let e='<tr><th>Zusatz</th><th class="nut">KH /1%</th><th class="nut">AS /1%</th><th class="nut">Fett /1%</th><th class="nut">kcal /1%</th><th>%</th></tr>';
+ ENR.forEach((f,i)=>e+='<tr><td>'+f[0]+'</td><td class="nut">'+f[1]+'</td><td class="nut">'+f[2]+'</td><td class="nut">'+f[3]+'</td><td class="nut">'+f[4]+'</td><td><input type="number" min="0" step="0.5" value="0" id="e'+i+'"></td></tr>');
+ $('et').innerHTML=e;
+ let t='<tr><th>Lösung</th><th class="nut">KH<br>g/100ml</th><th class="nut">AS<br>g/100ml</th><th class="nut">Fett<br>g/100ml</th><th class="sugg">Soll für Zielwert – KH<br>[ml/kg]</th><th class="sugg">Soll für Zielwert – AS<br>[ml/kg]</th><th class="sugg">Soll für Zielwert – Fett<br>[ml/kg]</th><th>Menge<br>ml/kg/d</th></tr>';
+ IVS.forEach((f,i)=>t+='<tr><td>'+f[0]+'</td><td class="nut">'+f[1]+'</td><td class="nut">'+f[2]+'</td><td class="nut">'+(f[3]||'–')+'</td><td id="sk'+i+'" class="sug sugg"></td><td id="sa'+i+'" class="sug sugg"></td><td id="sf'+i+'" class="sug sugg"></td><td><input type="number" min="0" step="0.5" value="0" id="v'+i+'"></td></tr>');
+ $('it').innerHTML=t;
+ $('lyt').innerHTML='<tr><th>Elektrolyt</th><th>mmol/kgKG/d (i.v.)</th></tr>';
+}
+// ==CALC-START==
+function compute(s){
+ const kg=s.kg||0;
+ const food=s.food.map(Number),enr=s.enr.map(Number),iv=s.iv.map(Number);
+ const gMl=food.reduce((a,b)=>a+b,0),gKg=kg?gMl/kg:0,mKg=kg?s.med/kg:0;
+ const ent={kh:0,as:0,fat:0,e:0};
+ FOODS.forEach((f,i)=>{ent.kh+=food[i]*f[1]/100;ent.as+=food[i]*f[2]/100;ent.fat+=food[i]*f[3]/100;ent.e+=food[i]*f[4]/100;});
+ ENR.forEach((f,i)=>{ent.kh+=enr[i]*f[1]*gKg/100;ent.as+=enr[i]*f[2]*gKg/100;ent.fat+=enr[i]*f[3]*gKg/100;ent.e+=enr[i]*f[4]*gKg/100;});
+ if(kg)for(const k in ent)ent[k]/=kg;
+ const t=s.tgt,gap={kh:Math.max(0,t.kh-ent.kh),as:Math.max(0,t.as-ent.as),fat:Math.max(0,t.fat-ent.fat),e:Math.max(0,t.e-ent.e)};
+ const vitMl=kg>=2.5?10:kg*4,vitKg=kg?vitMl/kg:0;
+ const ivGFM=iv.reduce((a,b)=>a+b,0)+(kg?(s.smofnv||0)/kg:0)+(s.aqua||0);
+ const ivm={kh:0,as:0};IVS.forEach((f,i)=>{ivm.kh+=iv[i]*f[1]/100;ivm.as+=iv[i]*f[2]/100;});
+ const ivFat=kg?Math.max(0,iv[6]-vitKg)*0.2:0;
+ const ges={gfm:(gKg+mKg)+ivGFM,vol:(gKg+mKg+ivGFM)*(kg||0),kh:ent.kh+ivm.kh,as:ent.as+ivm.as,fat:ent.fat+ivFat,e:ent.e+(ivm.kh+ivm.as)*4+ivFat*9};
+ const ely={};ELY.forEach(r=>{ely[r[0]]=iv.reduce((a,b,i)=>a+b*r[1+i],0)/100;});
+ const sug=[];IVS.forEach(f=>{sug.push([f[1]?gap.kh*100/f[1]:null,f[2]?gap.as*100/f[2]:null,f[3]?(vitKg+gap.fat*100/f[3]):null]);});
+ return {kg,foodMl:gMl,foodKg:gKg,medKg:mKg,entGFM:gKg+mKg,ent,t,gap,vitMl,ivGFM,ivm,ivFat,ges,ely,sug};
+}
+// ==CALC-END==
+function calc(){
+ const s={kg:N('kg'),med:N('med'),tgt:{kh:N('t_kh'),as:N('t_as'),fat:N('t_fat'),e:N('t_e')},food:FOODS.map((_,i)=>N('f'+i)),enr:ENR.map((_,i)=>N('e'+i)),iv:IVS.map((_,i)=>N('v'+i)),smofnv:N('smofnv'),aqua:N('aqua')};
+ const r=compute(s);
+ IVS.forEach((f,i)=>{const set=(id,v)=>$(id).textContent=v==null?'':f2(v,1);
+  set('sk'+i,r.sug[i][0]);set('sa'+i,r.sug[i][1]);set('sf'+i,r.sug[i][2]);});
+ $('vitnote').innerHTML='<small>Soluvit:Vitalipid automatisch: <b>'+f2(r.vitMl,0)+' ml/d</b> (≥2,5 kg: 10 ml, sonst 4 ml/kg) – wird dem SMOF-Volumen zugerechnet.</small>';
+ const rows=[['KH',r.t.kh,r.ges.kh,'g/kgKG/d'],['AS',r.t.as,r.ges.as,'g/kgKG/d'],['Fett',r.t.fat,r.ges.fat,'g/kgKG/d'],['Energie',r.t.e,r.ges.e,'kcal/kgKG/d']];
+ $('cards').innerHTML=rows.map(n=>{
+  const nm=n[0],sg=n[1],ist=n[2],un=n[3];let cls='neu',lb='';
+  if(sg>0){const d=ist-sg;
+   if(d< -0.1*sg - 1e-9){cls='low';lb='zu niedrig: −'+f2(-d,1);}
+   else if(d>0.15*sg){cls='high';lb='überzogen: +'+f2(d,1);}
+   else{cls='ok';lb='im Ziel';}}
+  const col={ok:'#1e8449',low:'#c0392b',high:'#d68910',neu:'#7f8c8d'}[cls];
+  return '<div class="card" style="background:'+col+'"><b>'+nm+'</b><div class="row"><span>Soll</span><span>'+f2(sg,1)+' '+un+'</span></div><div class="row"><span>Ist</span><span>'+f2(ist,1)+' '+un+'</span></div><div class="row"><span>Differenz</span><span>'+(ist-sg>=0?'+':'')+f2(ist-sg,1)+'</span></div><span class="badge">'+(lb||'–')+'</span></div>';
+ }).join('');
+ const mk=(nm,o)=>'<tr><td>'+nm+'</td><td>'+f2(o.gfm,1)+'</td><td>'+f2(o.kh,1)+'</td><td>'+f2(o.as,1)+'</td><td>'+f2(o.fat,1)+'</td><td>'+f2(o.e,1)+'</td></tr>';
+ $('ct').innerHTML='<tr><th></th><th>GFM<br>ml/kgKG/d</th><th>KH<br>g/kgKG/d</th><th>AS<br>g/kgKG/d</th><th>Fett<br>g/kgKG/d</th><th>Energie<br>kcal/kgKG/d</th></tr>'
+  +mk('Gesamt',r.ges)+mk('Enteral',{gfm:r.entGFM,kh:r.ent.kh,as:r.ent.as,fat:r.ent.fat,e:r.ent.e})+mk('Intravenös',{gfm:r.ivGFM,kh:r.ivm.kh,as:r.ivm.as,fat:r.ivFat,e:(r.ivm.kh+r.ivm.as)*4+r.ivFat*9});
+ $('lyt').innerHTML='<tr><th>Elektrolyt</th><th>mmol/kgKG/d (i.v.)</th></tr>'+ELY.map(x=>'<tr><td>'+x[0]+'</td><td>'+f2(r.ely[x[0]],2)+'</td></tr>').join('');
+ const G=x=>f2(x,1);
+ const sEnt='Enteral: GFM:'+G(r.entGFM)+'ml/kgKG/d (davon Medis:'+G(r.medKg)+' und Nahrung:'+G(r.foodKg)+'), KH:'+G(r.ent.kh)+'g/kgKG/d, AS:'+G(r.ent.as)+'g/kgKG/d, Fett:'+G(r.ent.fat)+'g/kgKG/d';
+ const sIv='Intravenös: GFM:'+G(r.ivGFM)+'ml/kgKG/d, KH:'+G(r.ivm.kh)+'g/kgKG/d, AS:'+G(r.ivm.as)+'g/kgKG/d, Fett:'+G(r.ivFat)+'g/kgKG/d';
+ const sAll='Insgesamt: GFM '+G(r.ges.gfm)+'ml/kgKG/d, KH:'+G(r.ges.kh)+'g/kgKG/d, AS:'+G(r.ges.as)+'g/kgKG/d, Fett:'+G(r.ges.fat)+'g/kgKG/d, Energie:'+G(r.ges.e)+'kcal/kgKG/d';
+ const sEly='Natrium:'+G(r.ely['Natrium'])+'mmol/kgKG/d Kalium:'+G(r.ely['Kalium'])+'mmol/kgKG/d Calcium:'+G(r.ely['Calcium'])+'mmol/kgKG/d'+String.fromCharCode(10)+'Phosphat:'+G(r.ely['Phosphat'])+'mmol/kgKG/d Magnesium:'+G(r.ely['Magnesium'])+'mmol/kgKG/d Chlorid:'+G(r.ely['Chlorid'])+'mmol/kgKG/d';
+ window._tpl=[sEnt,sAll+'\n'+sEnt+'\n'+sIv,sAll+'\n'+sEnt+'\n'+sIv+'\n'+sEly];
+ $('cp').textContent=window._tpl[2];
+}
+buildTables();
+document.querySelectorAll('button.tgl').forEach(b=>{const cls=b.dataset.c||'hideNut';b.onclick=()=>{const t=$(b.dataset.t);t.classList.toggle(cls);const hidden=t.classList.contains(cls);b.textContent=b.textContent.replace(hidden?'ausblenden':'anzeigen',hidden?'anzeigen':'ausblenden');};});
+document.addEventListener('input',calc);
+$('auto').onclick=()=>{const t=stdTgts(N('kg'));$('t_kh').value=t.kh;$('t_as').value=t.as;$('t_fat').value=t.fat;$('t_e').value=t.e;calc();};
+document.querySelectorAll('button[data-cp]').forEach(b=>{b.onclick=()=>{const txt=window._tpl[+b.dataset.cp];$('cp').textContent=txt;
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(()=>{const o=b.textContent;b.textContent='✓ kopiert';setTimeout(()=>b.textContent=o,1200);});}};});
+calc();
+</script>
+</body></html>
